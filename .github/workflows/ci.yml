@@ -1,0 +1,43 @@
+
+name: CI - Build & Test FleetFlow
+
+on:
+  push:
+    branches: [ "main" ]
+
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  # Nom du job (libre, ici "build-test")
+  build-test:
+    name: Build et Tests avec Maven
+
+    # Machine virtuelle : on utilise Ubuntu (Linux gratuit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout du code
+        uses: actions/checkout@v4
+
+      - name: ☕ Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          # Version de Java
+          java-version: '21'
+          # Distribution Java (Temurin = Eclipse, version recommandée)
+          distribution: 'temurin'
+          # Active le cache Maven automatiquement
+          cache: 'maven'
+
+      - name: 🧪 Exécuter les tests unitaires
+        run: mvn test
+
+      - name: 📦 Construire le JAR
+        run: mvn package -DskipTests
+
+      - name: 💾 Uploader le JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleetflow-jar
+          path: target/*.jar
