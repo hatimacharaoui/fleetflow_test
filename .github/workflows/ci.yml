@@ -16,6 +16,23 @@ jobs:
     # Machine virtuelle : on utilise Ubuntu (Linux gratuit)
     runs-on: ubuntu-latest
 
+    # Services (base de données MySQL)
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: fleetflow_db
+          MYSQL_USER: fleetflow
+          MYSQL_PASSWORD: fleetflow123
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+        ports:
+          - 3306:3306
+
     steps:
       - name: 📥 Checkout du code
         uses: actions/checkout@v4
@@ -30,8 +47,20 @@ jobs:
           # Active le cache Maven automatiquement
           cache: 'maven'
 
+      - name: ⏳ Attendre MySQL
+        run: |
+          until mysqladmin ping -h 127.0.0.1 -u fleetflow -pfleetflow123 --silent; do
+            echo 'Attente de MySQL...'
+            sleep 1
+          done
+        shell: bash
+
       - name: 🧪 Exécuter les tests unitaires
         run: mvn test
+        env:
+          SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/fleetflow_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+          SPRING_DATASOURCE_USERNAME: fleetflow
+          SPRING_DATASOURCE_PASSWORD: fleetflow123
 
       - name: 📦 Construire le JAR
         run: mvn package -DskipTests
